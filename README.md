@@ -28,7 +28,7 @@ For the GitHub **Deploy Web** workflow, add repository secrets:
 - `VERCEL_PROJECT_ID`
 - `DATABASE_URL`
 
-Set `CRON_SECRET` in Vercel to a long random value. The hourly Vercel Cron endpoint `/api/cleanup` removes rooms after their 24-hour expiry; create requests also purge expired rooms.
+Set `CRON_SECRET` in Vercel to a long random value. The daily Vercel Cron endpoint `/api/cleanup` removes rooms after their 24-hour expiry; create requests also purge expired rooms.
 
 ## Android APK and release
 
