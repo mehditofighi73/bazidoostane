@@ -1,0 +1,1 @@
+<resources><style name="Theme.Bazidoostane" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:colorAccent">#E0B15B</item><item name="android:navigationBarColor">#17120F</item><item name="android:statusBarColor">#17120F</item><item name="android:windowLightStatusBar">false</item></style></resources>
