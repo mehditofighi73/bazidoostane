@@ -1,37 +1,35 @@
 # لقب‌گذار | Laqabgozar
 
-A Persian RTL party game: a host creates a room, friends join by QR/code in any browser, everyone votes secretly, and the game assigns each player a shareable title.
+بازی گروهی فارسی با اپ میزبان Native اندروید و صفحهٔ مهمان بدون نصب. میزبان اتاق می‌سازد، QR نشان می‌دهد، مهمان‌ها با مرورگر وارد می‌شوند، رأی‌ها مخفی می‌مانند و پایان بازی برای هر نفر کارت لقب ساخته می‌شود.
 
-## Architecture
+## معماری
+- Android host: Kotlin + Jetpack Compose، Firebase Anonymous Auth، QR با ZXing و کارت PNG قابل اشتراک.
+- Guest web: HTML/CSS/JavaScript و Firebase Web SDK؛ بدون نصب و ثبت‌نام دستی.
+- Backend: Firebase Realtime Database با Security Rules.
+- محتوا: پک‌های دوستانه، خانوادگی و سفر، هرکدام ۲۰ سؤال از فایل‌های اصلی پروژه.
+- امنیت: سقف ۱۵ نفر، حداقل ۳ نفر برای شروع، یک slot برای هر UID، رأی یک‌باره و غیرخودی، رأی‌های دیگران تا پایان بازی مخفی.
+- Cleanup: پاک‌سازی روزانهٔ اتاق‌های منقضی‌شده پس از ۲۴ ساعت.
 
-- Web app: React + TanStack Start, Persian RTL interface.
-- Android host app: Capacitor Android shell, installable APK. It opens the hosted web app; guests join through a browser and do not install anything.
-- Backend: TanStack Start server route `/api/game`.
-- Database: PostgreSQL (Neon-compatible), reusing the schema supplied in the archive.
-- Realtime: 1.8-second polling; the API exposes only vote counts and each player's own vote, never other players' ballots.
-- Free content: three JSON packs (friends, family, travel), 20 questions each.
+## وضعیت اتصال
+کد Native، وب مهمان، مدل داده، قوانین امنیتی و گردش‌کارهای ساخت/انتشار در مخزن هستند. پروژهٔ Firebase واقعی هنوز به مخزن متصل نشده است؛ بدون پیکربندی Firebase، APK فقط صفحهٔ راه‌اندازی را نمایش می‌دهد و بازی آنلاین فعال نمی‌شود.
 
-The original ZIP contained the question/title rules and a partial database scaffold, but no complete game screens or working room API. Those missing pieces are added here.
+## راه‌اندازی Firebase
+1. یک Firebase project بساز و Authentication → Sign-in method → Anonymous را فعال کن.
+2. یک Realtime Database بساز و URL آن را یادداشت کن.
+3. یک Web App ثبت کن و مقادیر عمومی apiKey, appId, projectId, databaseURL, messagingSenderId را بردار.
+4. یک Android App با شناسهٔ `com.mehdi.bazidoostane` ثبت کن. پروژه با FirebaseOptions مقداردهی می‌شود؛ `google-services.json` لازم نیست.
+5. در GitHub → Settings → Secrets and variables → Actions این Repository Variables را اضافه کن: `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_URL`, `FIREBASE_SENDER_ID`. `GUEST_WEB_URL` اختیاری است.
+6. یک Service Account با دسترسی Firebase Admin/Realtime Database و Firebase Hosting بساز و JSON آن را فقط در Repository Secret با نام `FIREBASE_SERVICE_ACCOUNT` قرار بده. این کلید خصوصی را هرگز در سورس یا `firebase-config.js` نگذار.
+7. در Actions گردش‌کار **Deploy Guest Web and Firebase Rules** را اجرا کن. مهمان‌ها روی `https://PROJECT_ID.web.app/` میزبانی می‌شوند و قوانین دیتابیس اعمال می‌شود.
+8. پس از ثبت متغیرها، **Build Android APK** را اجرا کن. APK در Artifacts همان اجراست.
 
-## Local development
+## گردش‌کارها
+- **Build Android APK:** تست JVM و APK قابل نصب Debug.
+- **Deploy Guest Web and Firebase Rules:** انتشار وب مهمان و اعمال Security Rules؛ اجرای دستی و نیازمند Service Account.
+- **Clean Expired Game Rooms:** اجرای روزانه با Service Account.
+- **Publish Android Release:** با تگ `v*` اجرا می‌شود و APK Release را به GitHub Release پیوست می‌کند.
 
-Use Node.js 22+. Run `npm install`, then `npm run dev`. The local PGlite fallback is suitable for preview; use PostgreSQL for persistent multiplayer.
+**امضا:** فعلاً APK Release با کلید Debug امضا می‌شود و برای نصب مستقیم/آزمایش است. برای Google Play یا به‌روزرسانی پایدار نسخه‌های بعدی باید Upload Keystore خصوصی و رمزهایش به GitHub Secrets افزوده شود؛ فایل کلید نباید وارد مخزن شود.
 
-## Production deployment
-
-Deploy the repository as a Vercel project. Set `DATABASE_URL` in the Vercel Production environment to a PostgreSQL connection string (Neon is a good fit). The build applies the room schema and capacity migrations automatically.
-
-For the GitHub **Deploy Web** workflow, add repository secrets:
-
-- `VERCEL_TOKEN`
-- `VERCEL_ORG_ID`
-- `VERCEL_PROJECT_ID`
-- `DATABASE_URL`
-
-Set `CRON_SECRET` in Vercel to a long random value. The daily Vercel Cron endpoint `/api/cleanup` removes rooms after their 24-hour expiry; create requests also purge expired rooms.
-
-## Android APK and release
-
-Run **Build Android APK** in GitHub Actions and enter the deployed HTTPS web URL. The workflow generates the Capacitor Android project, builds an installable debug-signed APK and uploads it as an artifact. Push a tag such as `v1.0.0` (and set repository variable `APP_WEB_URL`) to publish a GitHub Release.
-
-The debug-signed APK can be installed directly for testing. Google Play distribution requires a private release keystore and Play Console setup; do not commit signing keys.
+## مسیرهای دیتابیس
+`rooms/{code}`, `players/{code}/{slot}`, `members/{code}/{uid}`, `votes/{code}/{roundKey}/{voterUid}`, `voteProgress/{code}/{roundKey}/{uid}`, `results/{code}`.
