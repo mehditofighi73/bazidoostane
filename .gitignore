@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.output/
+.vercel/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+.DS_Store
+.tanstack/
+artifacts/

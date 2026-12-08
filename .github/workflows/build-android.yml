@@ -1,0 +1,55 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      app_web_url:
+        description: 'Public HTTPS URL of the deployed web app'
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: npm install --no-audit --no-fund
+      - name: Set deployed app URL
+        shell: bash
+        run: |
+          URL='${{ inputs.app_web_url }}'
+          if [[ -z "$URL" ]]; then URL='${{ vars.APP_WEB_URL }}'; fi
+          if [[ -z "$URL" ]]; then echo 'Provide app_web_url or repository variable APP_WEB_URL'; exit 1; fi
+          node -e "const u=new URL(process.argv[1]); if(u.protocol!=='https:') process.exit(1)" "$URL"
+          echo "APP_WEB_URL=$URL" >> "$GITHUB_ENV"
+      - name: Build web assets
+        run: npm run build
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Android
+        run: npx cap sync android
+      - name: Assemble installable APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bazidoostane-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true

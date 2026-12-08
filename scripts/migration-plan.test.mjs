@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { isMigrationFile, migrationName, pendingMigrations } from "./migration-plan.mjs";
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+test("migration keys use the basename", () => { assert.equal(migrationName("/migrations/0002_rooms.sql"), "0002_rooms.sql"); });
+test("already-applied migrations are skipped", () => { assert.deepEqual(pendingMigrations(["0002_rooms.sql"], ["0002_rooms.sql"]), []); });
+test("pending SQL migrations are ordered and non-SQL files are ignored", () => { assert.deepEqual(pendingMigrations(["0003_c.sql", "README.md", "0002_b.sql"], []), [{ name: "0002_b.sql", path: "0002_b.sql" }, { name: "0003_c.sql", path: "0003_c.sql" }]); assert.equal(isMigrationFile("README.md"), false); });
+test("the game database migration is present", () => { assert.deepEqual(readdirSync(join(root, "migrations")).filter(isMigrationFile).sort(), ["0002_rooms.sql", "0003_room_capacity.sql"]); });
