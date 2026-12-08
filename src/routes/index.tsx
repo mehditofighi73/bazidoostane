@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { toCanvas } from "qrcode";
+import QRCode from "qrcode";
 import type { TitleResult } from "@/lib/titles";
 import { PACKS } from "@/lib/packs";
 import { faNum, MIN_PLAYERS, QUESTION_COUNTS } from "@/lib/rules";
@@ -26,8 +26,11 @@ import {
   pushHistory,
   saveSeat,
 } from "@/lib/identity";
+
 import { shareCard } from "@/lib/share-card";
 import type { RoomView, SavedTitle, Seat } from "@/lib/types";
+
+const qrToCanvas = (QRCode as unknown as { toCanvas: (canvas: HTMLCanvasElement, value: string, options?: Record<string, unknown>) => Promise<HTMLCanvasElement> }).toCanvas;
 
 type GameResponse = {
   ok: boolean;
@@ -140,7 +143,7 @@ function HomePage() {
 
   useEffect(() => {
     if (!seat || !view || !qrRef.current) return;
-    toCanvas(qrRef.current, joinUrl(view.code), {
+    qrToCanvas(qrRef.current, joinUrl(view.code), {
       width: 180,
       margin: 1,
       color: { dark: "#201710", light: "#ffffff" },
