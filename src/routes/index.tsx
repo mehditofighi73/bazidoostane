@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import QRCode from "qrcode";
+import { toCanvas } from "qrcode";
 import type { TitleResult } from "@/lib/titles";
 import { PACKS } from "@/lib/packs";
 import { faNum, MIN_PLAYERS, QUESTION_COUNTS } from "@/lib/rules";
@@ -140,7 +140,7 @@ function HomePage() {
 
   useEffect(() => {
     if (!seat || !view || !qrRef.current) return;
-    QRCode.toCanvas(qrRef.current, joinUrl(view.code), {
+    toCanvas(qrRef.current, joinUrl(view.code), {
       width: 180,
       margin: 1,
       color: { dark: "#201710", light: "#ffffff" },
