@@ -319,8 +319,8 @@ class GameRepository(context: Context) {
                 val slot = child.key?.toIntOrNull() ?: return@mapNotNull null
                 if (slot !in 0..14) return@mapNotNull null
                 val player = child.getValue(Player::class.java) ?: return@mapNotNull null
-                player.uid to player
-            }.sortedBy { it.second.joinedAt }
+                player
+            }.sortedBy { it.joinedAt }
 
             val votesByQuestion = linkedMapOf<String, Map<String, String>>()
             lateinit var fetchRound: (Int) -> Unit
