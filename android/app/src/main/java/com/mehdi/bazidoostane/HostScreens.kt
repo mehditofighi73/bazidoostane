@@ -164,8 +164,9 @@ fun HostApp(repo: GameRepository) {
                     }
                 }
 
+                val activeRoom = room
                 when {
-                    roomCode.isBlank() || room == null -> HomeScreen(
+                    roomCode.isBlank() || activeRoom == null -> HomeScreen(
                         nickname = nickname,
                         onNicknameChange = { nickname = it },
                         packId = packId,
@@ -191,10 +192,10 @@ fun HostApp(repo: GameRepository) {
                             }
                         }
                     )
-                    room.status == "lobby" -> LobbyScreen(
+                    activeRoom?.status == "lobby" -> LobbyScreen(
                         code = roomCode,
                         players = players,
-                        isHost = uid == room.hostUid,
+                        isHost = uid == activeRoom!!.hostUid,
                         busy = busy,
                         onStart = {
                             busy = true
@@ -204,9 +205,9 @@ fun HostApp(repo: GameRepository) {
                             }
                         }
                     )
-                    room.status == "voting" -> VotingScreen(
+                    activeRoom?.status == "voting" -> VotingScreen(
                         repo = repo,
-                        room = room,
+                        room = activeRoom!!,
                         roomCode = roomCode,
                         uid = uid,
                         players = players,
@@ -218,7 +219,7 @@ fun HostApp(repo: GameRepository) {
                             if (!hasVoted && !busy) {
                                 busy = true
                                 error = null
-                                repo.submitVote(roomCode, room.roundKey, targetUid) { voteResult ->
+                                repo.submitVote(roomCode, activeRoom!!.roundKey, targetUid) { voteResult ->
                                     busy = false
                                     voteResult.onSuccess { hasVoted = true }
                                         .onFailure { error = it.message ?: "ثبت رأی انجام نشد. دوباره تلاش کنید." }
@@ -226,7 +227,7 @@ fun HostApp(repo: GameRepository) {
                             }
                         }
                     )
-                    room.status == "results" -> ResultsScreen(results = results, code = roomCode)
+                    activeRoom?.status == "results" -> ResultsScreen(results = results, code = roomCode)
                     else -> Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                         Text("وضعیت اتاق در حال به‌روزرسانی است…", modifier = Modifier.padding(18.dp))
                     }

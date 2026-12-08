@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val configured = FirebaseSetup.initialize(this)
-        val repo = if (configured) GameRepository(this) else null
+        val repo = if (configured != null) GameRepository(this) else null
 
         setContent {
             MaterialTheme {
