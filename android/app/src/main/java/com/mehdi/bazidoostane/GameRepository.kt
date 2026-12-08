@@ -324,7 +324,7 @@ class GameRepository(context: Context) {
 
             val votesByQuestion = linkedMapOf<String, Map<String, String>>()
             lateinit var fetchRound: (Int) -> Unit
-            fetchRound = { index ->
+            fetchRound = fetch@{ index ->
                 if (index >= room.questionIds.size) {
                     try {
                         val selectedQuestions = loadQuestions(room.packId)
@@ -337,7 +337,7 @@ class GameRepository(context: Context) {
                     } catch (error: Exception) {
                         callback(Result.failure(error))
                     }
-                    return@fetchRound
+                    return@fetch
                 }
                 val questionId = room.questionIds[index]
                 database.reference.child("votes").child(code).child("r$index").get()
