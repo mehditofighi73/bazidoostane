@@ -1,55 +1,49 @@
 name: Build Android APK
 on:
-  workflow_dispatch:
-    inputs:
-      app_web_url:
-        description: 'Public HTTPS URL of the deployed web app'
-        required: true
-        type: string
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['android/**', 'src/data/packs/**', 'scripts/validate-project.mjs', '.github/workflows/build-android.yml']
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
       - uses: android-actions/setup-android@v3
-      - run: npm install --no-audit --no-fund
-      - name: Set deployed app URL
-        shell: bash
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK 35
         run: |
-          URL='${{ inputs.app_web_url }}'
-          if [[ -z "$URL" ]]; then URL='${{ vars.APP_WEB_URL }}'; fi
-          if [[ -z "$URL" ]]; then echo 'Provide app_web_url or repository variable APP_WEB_URL'; exit 1; fi
-          node -e "const u=new URL(process.argv[1]); if(u.protocol!=='https:') process.exit(1)" "$URL"
-          echo "APP_WEB_URL=$URL" >> "$GITHUB_ENV"
-      - name: Build web assets
-        run: npm run build
-      - name: Generate Android project
-        run: npx cap add android
-      - name: Sync Android
-        run: npx cap sync android
-      - name: Assemble installable APK
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Validate source and stage question packs
+        run: |
+          node scripts/validate-project.mjs
+          mkdir -p android/app/src/main/assets
+          cp src/data/packs/*.json android/app/src/main/assets/
+      - name: Fetch Vazirmatn font
+        run: |
+          curl --fail --location --retry 3 https://fonts.gstatic.com/s/vazirmatn/v16/Dxx78j6PP2D_kU2muijPEe1n2vVbfJRklWgzOReZ72DF_QY.ttf -o android/app/src/main/assets/Vazirmatn-Regular.ttf
+      - name: Build and test debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        env:
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_DATABASE_URL: ${{ vars.FIREBASE_DATABASE_URL }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          GUEST_WEB_URL: ${{ vars.GUEST_WEB_URL }}
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: bazidoostane-android-apk
+          name: bazidoostane-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-          generate_release_notes: true
+          retention-days: 30

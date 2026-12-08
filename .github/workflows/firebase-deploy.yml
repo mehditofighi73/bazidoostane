@@ -1,0 +1,54 @@
+name: Deploy Guest Web and Firebase Rules
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source and stage guest question packs
+        run: |
+          node scripts/validate-project.mjs
+          mkdir -p guest/packs
+          cp src/data/packs/*.json guest/packs/
+      - name: Validate Firebase configuration
+        env:
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_DATABASE_URL: ${{ vars.FIREBASE_DATABASE_URL }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          for key in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID FIREBASE_DATABASE_URL FIREBASE_SENDER_ID FIREBASE_SERVICE_ACCOUNT; do
+            value="${!key}"
+            if [ -z "$value" ] || [[ "$value" == YOUR_* ]]; then echo "Missing or placeholder GitHub variable/secret: $key"; exit 1; fi
+          done
+      - name: Write public Firebase web config
+        env:
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_DATABASE_URL: ${{ vars.FIREBASE_DATABASE_URL }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const p=process.env.FIREBASE_PROJECT_ID;
+          const config={apiKey:process.env.FIREBASE_API_KEY,authDomain:`${p}.firebaseapp.com`,databaseURL:process.env.FIREBASE_DATABASE_URL,projectId:p,storageBucket:`${p}.appspot.com`,messagingSenderId:process.env.FIREBASE_SENDER_ID,appId:process.env.FIREBASE_APP_ID};
+          fs.writeFileSync('guest/firebase-config.js',`export const firebaseConfig = ${JSON.stringify(config,null,2)};\n`);
+          NODE
+      - name: Deploy Hosting and Realtime Database rules
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+          npm install --global firebase-tools
+          firebase deploy --only hosting,database --project "$FIREBASE_PROJECT_ID" --non-interactive
