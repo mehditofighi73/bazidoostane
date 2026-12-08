@@ -1,0 +1,2 @@
+// Web config is public and safe to include in client code; never place a service-account key here.
+export const firebaseConfig = { apiKey:"YOUR_FIREBASE_API_KEY", authDomain:"YOUR_FIREBASE_PROJECT_ID.firebaseapp.com", databaseURL:"YOUR_FIREBASE_DATABASE_URL", projectId:"YOUR_FIREBASE_PROJECT_ID", storageBucket:"YOUR_FIREBASE_PROJECT_ID.appspot.com", messagingSenderId:"YOUR_FIREBASE_SENDER_ID", appId:"YOUR_FIREBASE_APP_ID" };
