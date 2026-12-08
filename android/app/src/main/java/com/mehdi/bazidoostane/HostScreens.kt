@@ -80,10 +80,9 @@ fun HostApp(repo: GameRepository) {
 
     LaunchedEffect(Unit) {
         busy = true
-        repo.signIn { signedInUid ->
-            uid = signedInUid.orEmpty()
+        repo.signIn { signInResult ->
+            signInResult.onSuccess { uid = it }.onFailure { error = it.message ?: "ورود انجام نشد. دوباره تلاش کنید." }
             busy = false
-            if (uid.isBlank()) error = "ورود انجام نشد. دوباره تلاش کنید."
         }
     }
 
@@ -184,14 +183,11 @@ fun HostApp(repo: GameRepository) {
                             } else {
                                 busy = true
                                 error = null
-                                repo.createRoom(nickname.trim(), packId, questionCount, duration, { createdCode ->
+                                repo.createRoom(nickname.trim(), packId, questionCount, duration) { createResult ->
                                     busy = false
-                                    if (createdCode.isNullOrBlank()) {
-                                        error = "ساخت اتاق انجام نشد. دوباره تلاش کنید."
-                                    } else {
-                                        roomCode = createdCode
-                                    }
-                                })
+                                    createResult.onSuccess { roomCode = it }
+                                        .onFailure { error = it.message ?: "ساخت اتاق انجام نشد. دوباره تلاش کنید." }
+                                }
                             }
                         }
                     )
@@ -222,10 +218,10 @@ fun HostApp(repo: GameRepository) {
                             if (!hasVoted && !busy) {
                                 busy = true
                                 error = null
-                                repo.submitVote(roomCode, room.roundKey, targetUid) { succeeded ->
+                                repo.submitVote(roomCode, room.roundKey, targetUid) { voteResult ->
                                     busy = false
-                                    if (succeeded == true) hasVoted = true
-                                    else error = "ثبت رأی انجام نشد. دوباره تلاش کنید."
+                                    voteResult.onSuccess { hasVoted = true }
+                                        .onFailure { error = it.message ?: "ثبت رأی انجام نشد. دوباره تلاش کنید." }
                                 }
                             }
                         }

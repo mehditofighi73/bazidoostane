@@ -234,7 +234,8 @@ class GameRepository(context: Context) {
             database.reference.child("players").child(code).get()
                 .addOnSuccessListener { playersSnapshot ->
                     val playerCount = playersSnapshot.children.count {
-                        it.key?.toIntOrNull() in 0..14 && it.getValue(Player::class.java) != null
+                        val slot = it.key?.toIntOrNull()
+                        slot != null && slot in 0..14 && it.getValue(Player::class.java) != null
                     }
                     if (playerCount < 3) {
                         callback(Result.failure(IllegalStateException("At least three players are required")))
