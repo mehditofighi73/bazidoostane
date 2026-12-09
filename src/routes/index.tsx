@@ -145,6 +145,10 @@ function HomePage() {
   }, [seat]);
 
   useEffect(() => {
+    if (view?.status === "lobby") savedRoomRef.current = "";
+  }, [view?.status]);
+
+  useEffect(() => {
     if (!seat || !view || view.status !== "results" || !view.yourResult) return;
     if (savedRoomRef.current === view.code) return;
     savedRoomRef.current = view.code;
@@ -251,6 +255,12 @@ function HomePage() {
   async function nextQuestion() {
     if (!seat) return;
     await performAction({ action: "next", ...seat });
+  }
+
+  async function rematchGame() {
+    if (!seat || !view?.isHost) return;
+    const response = await performAction({ action: "rematch", ...seat });
+    if (response.ok) setNotice("بازی تازه با همین جمع آماده شد؛ میزبان می‌تواند شروع کند.");
   }
 
   async function copyInvite() {
@@ -448,9 +458,21 @@ function HomePage() {
                 </span>
               </div>
               <h2>{currentQuestion || "به انتخابت فکر کن!"}</h2>
-              <p className="vote-count">
-                {faNum(view.voteCount)} رأی ثبت شده
-              </p>
+              <div className="vote-progress-wrap" aria-live="polite">
+                <div className="vote-progress-label">
+                  <span>پیشرفت رأی‌گیری</span>
+                  <strong>{faNum(view.voteCount)} از {faNum(view.voteTotal)}</strong>
+                </div>
+                <div
+                  className="vote-progress"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={view.voteTotal}
+                  aria-valuenow={view.voteCount}
+                >
+                  <span style={{ width: `${view.voteTotal ? (view.voteCount / view.voteTotal) * 100 : 0}%` }} />
+                </div>
+              </div>
               <div className="vote-options">
                 {view.players
                   .filter((player) => player.id !== view.yourId)
@@ -467,7 +489,7 @@ function HomePage() {
                     </button>
                   ))}
               </div>
-              {alreadyVoted && <p className="notice success">رأی تو ثبت شد؛ منتظر بقیه باش.</p>}
+              {alreadyVoted && <p className="notice success">رأی تو ثبت شد؛ با ثبت آخرین رأی، مرحلهٔ بعد خودکار آغاز می‌شود.</p>}
               {view.isHost && (
                 <button className="button secondary" type="button" onClick={() => void nextQuestion()} disabled={busy}>
                   رفتن به مرحلهٔ بعد
@@ -517,9 +539,16 @@ function HomePage() {
                   );
                 })}
               </div>
+              {view.isHost ? (
+                <button className="button primary" type="button" onClick={() => void rematchGame()} disabled={busy}>
+                  <Sparkles size={18} />
+                  بازی دوباره با همین جمع
+                </button>
+              ) : (
+                <p className="waiting-copy">اگر میزبان بازی را دوباره شروع کند، همین جمع می‌تواند یک دور تازه بازی کند.</p>
+              )}
             </section>
           )}
-        </section>
       ) : (
         <>
           <section className="hero">
