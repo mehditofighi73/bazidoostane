@@ -13,7 +13,7 @@ type ApiPayload = {
 };
 
 async function postGame(body: Record<string, unknown>): Promise<ApiPayload> {
-  const response = await fetch("/api/game", {
+  const response = await fetch("https://bazidoostane.bazidoostane.workers.dev/api/game", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
