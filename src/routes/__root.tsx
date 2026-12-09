@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "لقب‌گذار";
+const APP_NAME = "بازی دوستانه";
 
 export const Route = createRootRoute({
   head: () => ({
