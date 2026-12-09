@@ -14,6 +14,7 @@ export type Seat = {
 export type PlayerView = {
   id: string;
   nickname: string;
+  avatar: string;
   isHost: boolean;
   isBot: boolean;
 };
@@ -52,3 +53,22 @@ export type SavedTitle = TitleResult & { roomCode: string; at: number };
 export type ApiFail = { ok: false; error: string };
 export type RoomOk = { ok: true; view: RoomView };
 export type SeatOk = { ok: true; seat: Seat; view: RoomView };
+
+export type PlayerProfile = {
+  nickname: string;
+  avatar: string;
+};
+
+export type CustomQuestion = {
+  id: string;
+  title: string;
+  prompt: string;
+};
+
+export type CustomPack = {
+  id: string;
+  name: string;
+  blurb: string;
+  premium: false;
+  questions: CustomQuestion[];
+};

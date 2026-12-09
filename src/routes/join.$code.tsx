@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Clock3, Home, LoaderCircle, Sparkles, Users } from "lucide-react";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import type { RoomView, Seat } from "@/lib/types";
-import { loadSeat, saveSeat } from "@/lib/identity";
+import { AVATARS, loadProfile, loadSeat, saveProfile, saveSeat } from "@/lib/identity";
 import { faNum } from "@/lib/rules";
 
 type ApiPayload = {
@@ -45,11 +45,15 @@ function JoinRoomPage() {
   const [seat, setSeat] = useState<Seat | null>(null);
   const [view, setView] = useState<RoomView | null>(null);
   const [nickname, setNickname] = useState("");
+  const [avatar, setAvatar] = useState<string>("✨");
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const profile = loadProfile();
+    setNickname(profile.nickname);
+    setAvatar(profile.avatar);
     const saved = loadSeat();
     if (saved && saved.code.toUpperCase() === roomCode) {
       setSeat(saved);
@@ -98,6 +102,10 @@ function JoinRoomPage() {
     };
   }, [roomCode, seat]);
 
+  useEffect(() => {
+    saveProfile({ nickname, avatar });
+  }, [nickname, avatar]);
+
   const joinRoom = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setActionBusy(true);
@@ -107,6 +115,7 @@ function JoinRoomPage() {
         action: "join",
         code: roomCode,
         nickname,
+        avatar,
       });
       if (!payload.seat || !payload.view) {
         throw new Error("اطلاعات ورود کامل نبود.");
@@ -164,7 +173,7 @@ function JoinRoomPage() {
           <Sparkles size={22} />
         </div>
         <div>
-          <strong>لقب</strong>
+          <strong>بازی دوستانه</strong>
           <span>بازی دورهمی شما</span>
         </div>
       </header>
@@ -205,6 +214,12 @@ function JoinRoomPage() {
                 placeholder="مثلاً نازنین"
                 disabled={actionBusy}
               />
+              <span className="field-label">آواتار</span>
+              <div className="avatar-grid" role="group" aria-label="انتخاب آواتار">
+                {AVATARS.map((item) => (
+                  <button className={`avatar-option${avatar === item ? " selected" : ""}`} type="button" key={item} onClick={() => setAvatar(item)} aria-pressed={avatar === item}>{item}</button>
+                ))}
+              </div>
               <button
                 className="button primary"
                 type="submit"
@@ -235,6 +250,7 @@ function JoinRoomPage() {
             <div className="player-grid">
               {view.players.map((player) => (
                 <span className="player-chip" key={player.id}>
+                  <span className="player-avatar" aria-hidden="true">{player.avatar || "✨"}</span>
                   {player.nickname}
                   {player.id === view.yourId ? " (شما)" : ""}
                 </span>
