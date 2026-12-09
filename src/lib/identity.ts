@@ -40,5 +40,5 @@ export function pushHistory(item: SavedTitle): void {
 }
 
 export function joinUrl(code: string): string {
-  return `https://bazidoostane.pages.dev/join/${code}`;
+  return `https://bazidoostane.bazidoostane.workers.dev/join/${code}`;
 }
