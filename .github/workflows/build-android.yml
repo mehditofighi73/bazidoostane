@@ -2,7 +2,13 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'src/data/packs/**', 'scripts/validate-project.mjs', '.github/workflows/build-android.yml']
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/build-android.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,44 +17,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Install Android SDK 35
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      - name: Install Android SDK
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
-      - name: Validate source and stage question packs
+      - name: Install web dependencies and build app
         run: |
-          node scripts/validate-project.mjs
-          mkdir -p android/app/src/main/assets
-          cp src/data/packs/*.json android/app/src/main/assets/
-      - name: Fetch Vazirmatn font
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Generate Capacitor Android project
         run: |
-          curl --fail --location --retry 3 https://fonts.gstatic.com/s/vazirmatn/v16/Dxx78j6PP2D_kU2muijPEe1n2vVbfJRklWgzOReZ72DF_QY.ttf -o android/app/src/main/assets/Vazirmatn-Regular.ttf
-      - name: Build and test debug APK
+          mv android android-compose-legacy
+          npx cap add android
+          npx cap sync android
+      - name: Set Android app version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace("versionCode 1", "versionCode 2")
+          s = s.replace('versionName "1.0"', 'versionName "1.0.1"')
+          p.write_text(s)
+          PY
+      - name: Build installable debug APK
         working-directory: android
-        env:
-          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
-          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
-          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-          FIREBASE_DATABASE_URL: ${{ vars.FIREBASE_DATABASE_URL }}
-          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
-          GUEST_WEB_URL: ${{ vars.GUEST_WEB_URL }}
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: bazidoostane-debug-apk
+          name: bazidoostane-android-1.0.1-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
