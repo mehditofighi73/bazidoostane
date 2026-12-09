@@ -19,16 +19,21 @@ import type { TitleResult } from "@/lib/titles";
 import { PACKS } from "@/lib/packs";
 import { faNum, MIN_PLAYERS, QUESTION_COUNTS } from "@/lib/rules";
 import {
+  AVATARS,
   clearSeat,
   joinUrl,
+  loadCustomPacks,
   loadHistory,
+  loadProfile,
   loadSeat,
   pushHistory,
+  saveCustomPack,
+  saveProfile,
   saveSeat,
 } from "@/lib/identity";
 
 import { shareCard } from "@/lib/share-card";
-import type { RoomView, SavedTitle, Seat } from "@/lib/types";
+import type { CustomPack, RoomView, SavedTitle, Seat } from "@/lib/types";
 
 const qrToCanvas = (QRCode as unknown as { toCanvas: (canvas: HTMLCanvasElement, value: string, options?: Record<string, unknown>) => Promise<HTMLCanvasElement> }).toCanvas;
 
@@ -69,6 +74,12 @@ function resultKey(result: TitleResult): string {
 
 function HomePage() {
   const [nickname, setNickname] = useState("");
+  const [avatar, setAvatar] = useState<string>("✨");
+  const [profileReady, setProfileReady] = useState(false);
+  const [customPacks, setCustomPacks] = useState<CustomPack[]>([]);
+  const [showPackEditor, setShowPackEditor] = useState(false);
+  const [customPackName, setCustomPackName] = useState("");
+  const [customPackLines, setCustomPackLines] = useState("");
   const [packId, setPackId] = useState("friends");
   const [questionCount, setQuestionCount] = useState<number>(8);
   const [joinCode, setJoinCode] = useState("");
@@ -86,9 +97,18 @@ function HomePage() {
 
   useEffect(() => {
     const storedSeat = loadSeat();
+    const profile = loadProfile();
     setSeat(storedSeat);
     setHistory(loadHistory());
+    setCustomPacks(loadCustomPacks());
+    setNickname(profile.nickname);
+    setAvatar(profile.avatar);
+    setProfileReady(true);
   }, []);
+
+  useEffect(() => {
+    if (profileReady) saveProfile({ nickname, avatar });
+  }, [profileReady, nickname, avatar]);
 
   useEffect(() => {
     if (!seat || !view) return;
@@ -184,8 +204,15 @@ function HomePage() {
     const response = await performAction({
       action: "create",
       nickname: cleanName,
+      avatar,
       packId,
       questionCount,
+      ...(customPacks.find((pack) => pack.id === packId)
+        ? { customPack: {
+            name: customPacks.find((pack) => pack.id === packId)!.name,
+            questions: customPacks.find((pack) => pack.id === packId)!.questions,
+          } }
+        : {}),
     });
     if (response.ok && response.view) {
       setNotice("اتاق آماده است؛ دوستانت را دعوت کن!");
@@ -204,7 +231,7 @@ function HomePage() {
       setError("کد اتاق باید پنج حرف یا عدد باشد.");
       return;
     }
-    const response = await performAction({ action: "join", nickname: cleanName, code });
+    const response = await performAction({ action: "join", nickname: cleanName, code, avatar });
     if (response.ok && response.view) {
       setJoinCode("");
       setNotice("به جمع پیوستی؛ منتظر شروع بازی باش.");
@@ -263,7 +290,47 @@ function HomePage() {
     }
   }
 
-  const selectedPack = PACKS.find((pack) => pack.id === packId);
+  const selectedPack = customPacks.find((pack) => pack.id === packId) ?? PACKS.find((pack) => pack.id === packId);
+
+  function createCustomPack() {
+    const name = customPackName.trim();
+    const questions = customPackLines.split(/\\r?\\n/).map((line, index) => {
+      const [rawTitle, ...rawPrompt] = line.split("|");
+      return {
+        id: `custom-${index + 1}`,
+        title: (rawTitle ?? "").trim(),
+        prompt: rawPrompt.join("|").trim(),
+      };
+    }).filter((question) => question.title.length >= 2 && question.title.length <= 16 && question.prompt.length >= 8 && question.prompt.length <= 180);
+    if (name.length < 2 || name.length > 16) {
+      setError("نام بسته باید بین ۲ تا ۱۶ نویسه باشد.");
+      return;
+    }
+    if (questions.length < 5 || questions.length > 20) {
+      setError("برای بستهٔ اختصاصی، ۵ تا ۲۰ پرسش معتبر لازم است.");
+      return;
+    }
+    const pack: CustomPack = {
+      id: `custom-${Date.now().toString(36)}`,
+      name,
+      blurb: `${faNum(questions.length)} پرسش اختصاصی`,
+      premium: false,
+      questions,
+    };
+    try {
+      saveCustomPack(pack);
+      setCustomPacks(loadCustomPacks());
+      setPackId(pack.id);
+      setQuestionCount(questions.length >= 8 ? 8 : 5);
+      setCustomPackName("");
+      setCustomPackLines("");
+      setShowPackEditor(false);
+      setNotice("بستهٔ اختصاصی ذخیره شد و برای ساخت اتاق آماده است.");
+      setError("");
+    } catch {
+      setError("ذخیرهٔ بسته در این دستگاه ممکن نشد.");
+    }
+  }
   const currentQuestion = view?.prompt;
   const alreadyVoted = Boolean(view?.yourTargetId);
 
@@ -273,7 +340,7 @@ function HomePage() {
         <div className="brand-mark" aria-hidden="true">
           <Sparkles size={22} />
         </div>
-        <span>لقب‌گذار</span>
+        <span>بازی دوستانه</span>
       </header>
 
       {error && (
@@ -342,6 +409,7 @@ function HomePage() {
               {view.players.map((player) => (
                 <div className="player-chip" key={player.id}>
                   {player.isHost && <Crown size={15} aria-label="میزبان" />}
+                  <span className="player-avatar" aria-hidden="true">{player.avatar || "✨"}</span>
                   <span>{player.nickname}</span>
                   {player.id === view.yourId && <small>تو</small>}
                 </div>
@@ -456,8 +524,8 @@ function HomePage() {
         <>
           <section className="hero">
             <span className="eyebrow">یک بازی جمعی و پرخنده</span>
-            <h1>لقب بعدیِ جمع‌تان را پیدا کنید!</h1>
-            <p>یک اتاق بساز، دوستانت را دعوت کن و ببین هرکدام از نگاه بقیه چه لقبی می‌گیرند.</p>
+            <h1>هر دورهمی، یک خاطرهٔ تازه.</h1>
+            <p>اتاق بساز، دوستانت را با یک پیوند یا کد دعوت کن و ببین جمع شما چه لقب‌هایی برای هم انتخاب می‌کند.</p>
           </section>
 
           <section className="panel create-panel">
@@ -475,9 +543,18 @@ function HomePage() {
               </label>
 
               <div className="field">
+                <span className="field-label">آواتار تو</span>
+                <div className="avatar-grid" role="group" aria-label="انتخاب آواتار">
+                  {AVATARS.map((item) => (
+                    <button className={`avatar-option${avatar === item ? " selected" : ""}`} type="button" key={item} onClick={() => setAvatar(item)} aria-pressed={avatar === item}>{item}</button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="field">
                 <span className="field-label">موضوع بازی</span>
                 <div className="pack-grid">
-                  {PACKS.filter((pack) => !pack.premium).map((pack) => (
+                  {[...PACKS.filter((pack) => !pack.premium), ...customPacks].map((pack) => (
                     <button
                       className={`pack-card${packId === pack.id ? " selected" : ""}`}
                       type="button"
@@ -486,19 +563,37 @@ function HomePage() {
                       aria-pressed={packId === pack.id}
                     >
                       <span className="pack-icon">
-                        {pack.id === "travel" ? "✦" : pack.id === "family" ? "⌂" : "☺"}
+                        {pack.id === "travel" ? "✦" : pack.id === "family" ? "⌂" : pack.id.startsWith("custom-") ? "✍️" : "☺"}
                       </span>
                       <strong>{pack.name}</strong>
                       <small>{pack.blurb}</small>
                     </button>
                   ))}
                 </div>
+                <button className="button secondary pack-builder-toggle" type="button" onClick={() => setShowPackEditor((value) => !value)}>
+                  <Plus size={17} />
+                  {showPackEditor ? "بستن ویرایشگر بسته" : "ساخت بستهٔ پرسش اختصاصی"}
+                </button>
+                {showPackEditor && (
+                  <div className="pack-editor">
+                    <label className="field">
+                      <span className="field-label">نام بسته</span>
+                      <input value={customPackName} onChange={(event) => setCustomPackName(event.target.value)} maxLength={16} placeholder="مثلاً رفقای قدیمی" />
+                    </label>
+                    <label className="field">
+                      <span className="field-label">پرسش‌ها (هر خط: عنوان | متن پرسش)</span>
+                      <textarea value={customPackLines} onChange={(event) => setCustomPackLines(event.target.value)} rows={7} placeholder={"سلطان خنده | چه کسی بیشتر از همه جمع را می‌خنداند؟\\nمغز متفکر | چه کسی بهترین ایده‌ها را دارد؟\\n..."} />
+                    </label>
+                    <p className="field-hint">حداقل ۵ و حداکثر ۲۰ پرسش. عنوان و متن هر پرسش را با علامت | جدا کن. بسته روی همین دستگاه ذخیره می‌شود و هنگام ساخت اتاق برای همهٔ بازیکن‌ها ارسال خواهد شد.</p>
+                    <button className="button primary" type="button" onClick={createCustomPack}>ذخیرهٔ بسته</button>
+                  </div>
+                )}
               </div>
 
               <div className="field">
                 <span className="field-label">تعداد پرسش‌ها</span>
                 <div className="count-options">
-                  {QUESTION_COUNTS.map((count) => (
+                  {QUESTION_COUNTS.filter((count) => count <= (selectedPack?.questions.length ?? 20)).map((count) => (
                     <button
                       className={`count-option${questionCount === count ? " selected" : ""}`}
                       type="button"
