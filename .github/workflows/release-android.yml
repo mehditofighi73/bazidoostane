@@ -28,6 +28,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build
+          test -f .vercel/output/static/_shell.html && cp .vercel/output/static/_shell.html .vercel/output/static/index.html
       - name: Generate Capacitor Android project
         run: |
           mv android android-compose-legacy
