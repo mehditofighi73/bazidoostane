@@ -31,6 +31,7 @@ export type RoomView = {
   duration: number;
   players: PlayerView[];
   voteCount: number;
+  voteTotal: number;
   yourTargetId: string | null;
   yourId: string;
   isHost: boolean;
