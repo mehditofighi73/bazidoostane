@@ -30,10 +30,11 @@ export function saveProfile(profile: PlayerProfile): void {
 
 export function loadSeat(): Seat | null {
   try {
-    const raw = localStorage.getItem(SEAT_KEY);
+    const raw = localStorage.getItem(SEAT_KEY) ?? localStorage.getItem("laqab-seat");
     if (!raw) return null;
     const data = JSON.parse(raw) as Seat;
     if (!data?.code || !data.token || !data.playerId) return null;
+    if (!localStorage.getItem(SEAT_KEY)) localStorage.setItem(SEAT_KEY, JSON.stringify(data));
     return data;
   } catch {
     return null;
@@ -46,11 +47,12 @@ export function saveSeat(seat: Seat): void {
 
 export function clearSeat(): void {
   localStorage.removeItem(SEAT_KEY);
+  localStorage.removeItem("laqab-seat");
 }
 
 export function loadHistory(): SavedTitle[] {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY);
+    const raw = localStorage.getItem(HISTORY_KEY) ?? localStorage.getItem("laqab-history");
     if (!raw) return [];
     const data = JSON.parse(raw) as SavedTitle[];
     return Array.isArray(data) ? data : [];
