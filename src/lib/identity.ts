@@ -62,7 +62,7 @@ export function loadHistory(): SavedTitle[] {
 }
 
 export function pushHistory(item: SavedTitle): void {
-  const next = [item, ...loadHistory().filter((row) => row.roomCode !== item.roomCode)].slice(0, 12);
+  const next = [item, ...loadHistory().filter((row) => row.roomCode !== item.roomCode || row.at !== item.at)].slice(0, 20);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
 }
 

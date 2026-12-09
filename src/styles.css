@@ -407,6 +407,40 @@ a {
   font-size: 0.9rem;
 }
 
+.vote-progress-wrap {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}
+.vote-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+}
+.vote-progress-label strong {
+  color: var(--color-saffron);
+  font-variant-numeric: tabular-nums;
+}
+.vote-progress {
+  height: 0.55rem;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-bg);
+}
+.vote-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c4493a, var(--color-saffron));
+  transition: width 240ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-progress > span { transition: none; }
+}
+
 .vote-count {
   display: inline-flex;
   min-height: 2rem;

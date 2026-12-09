@@ -2,7 +2,6 @@ name: Publish Android Release
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -34,26 +33,82 @@ jobs:
           mv android android-compose-legacy
           npx cap add android
           npx cap sync android
-      - name: Set release version and signing
+      - name: Prepare permanent release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bazidoostane-release.p12"
+          chmod 600 "$RUNNER_TEMP/bazidoostane-release.p12"
+          ACTUAL_CERT_SHA256=$(keytool -list -v -keystore "$RUNNER_TEMP/bazidoostane-release.p12" -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk '/SHA256:/{gsub(":", "", $2); print toupper($2); exit}')
+          EXPECTED_CERT_SHA256=807914EE7A2FA72E23CF57383DF513B9FE8131FC9FA95AEB56E28FB1EB14526C
+          test "$ACTUAL_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          echo "Android signing certificate SHA-256: $ACTUAL_CERT_SHA256" >> "$GITHUB_STEP_SUMMARY"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/bazidoostane-release.p12" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Configure release version and signing
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s = s.replace("versionCode 1", "versionCode 3")
-          s = re.sub(r'versionName\s+"[^"]+"', 'versionName "2.0.0"', s, count=1)
-          s = re.sub(r'release\s*\{', 'release {\n            signingConfig signingConfigs.debug', s, count=1)
+          s, count = re.subn(r'versionCode\s+\d+', 'versionCode 4', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Android versionCode")
+          s, count = re.subn(r'versionName\s+"[^"]+"', 'versionName "2.1.0"', s, count=1)
+          if count != 1:
+              raise SystemExit("Could not set Android versionName")
+          if "signingConfigs {" not in s:
+              s = s.replace("android {", """android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                      storeType "PKCS12"
+                  }
+              }
+          """, 1)
+          build_types = s.find("buildTypes {")
+          if build_types < 0:
+              raise SystemExit("Could not find Android buildTypes")
+          release_block = s.find("release {", build_types)
+          if release_block < 0:
+              raise SystemExit("Could not find release build type")
+          insert_at = release_block + len("release {")
+          s = s[:insert_at] + "\n            signingConfig signingConfigs.release" + s[insert_at:]
           p.write_text(s)
           PY
-      - name: Build signed installable release APK
+      - name: Build release APK only
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
+      - name: Verify APK signature and checksum
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
+          {
+            echo "## Android 2.1.0 release"
+            echo ""
+            echo "`$(cat "$RUNNER_TEMP/apk-sha256.txt")`"
+            echo ""
+            cat "$RUNNER_TEMP/apk-signature.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: bazidoostane-android-2.0.0-release
+          name: bazidoostane-android-2.1.0-release
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
