@@ -38,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bazidoostane-web-assets
-          path: dist/client/
+          path: .vercel/output/static/
           if-no-files-found: error
           retention-days: 7
       - name: Generate Capacitor Android project
