@@ -1,35 +1,43 @@
-# لقب‌گذار | Laqabgozar
+# بازی دوستانه
 
-بازی گروهی فارسی با اپ میزبان Native اندروید و صفحهٔ مهمان بدون نصب. میزبان اتاق می‌سازد، QR نشان می‌دهد، مهمان‌ها با مرورگر وارد می‌شوند، رأی‌ها مخفی می‌مانند و پایان بازی برای هر نفر کارت لقب ساخته می‌شود.
+اپلیکیشن فارسی بازی گروهی و دورهمی؛ یک نفر اتاق می‌سازد، بقیه با کد یا QR وارد می‌شوند، در هر مرحله مخفیانه به یکدیگر رأی می‌دهند و در پایان برای هر بازیکن یک لقب ساخته می‌شود.
 
-## معماری
-- Android host: Kotlin + Jetpack Compose، Firebase Anonymous Auth، QR با ZXing و کارت PNG قابل اشتراک.
-- Guest web: HTML/CSS/JavaScript و Firebase Web SDK؛ بدون نصب و ثبت‌نام دستی.
-- Backend: Firebase Realtime Database با Security Rules.
-- محتوا: پک‌های دوستانه، خانوادگی و سفر، هرکدام ۲۰ سؤال از فایل‌های اصلی پروژه.
-- امنیت: سقف ۱۵ نفر، حداقل ۳ نفر برای شروع، یک slot برای هر UID، رأی یک‌باره و غیرخودی، رأی‌های دیگران تا پایان بازی مخفی.
-- Cleanup: پاک‌سازی روزانهٔ اتاق‌های منقضی‌شده پس از ۲۴ ساعت.
+## تجربهٔ بازی
+- ساخت اتاق و دعوت از ۳ تا ۱۵ بازیکن با کد یا QR.
+- ورود مهمان‌ها از مرورگر، بدون نیاز به نصب اپ یا ساخت حساب.
+- رأی‌گیری مرحله‌ای با زمان ۳۰ ثانیه و جلوگیری از رأی به خود.
+- نمایش نتایج پس از پایان بازی و ساخت کارت نتیجهٔ قابل‌اشتراک.
+- پروفایل سبک با نام و آواتار؛ بازیابی نشست با توکن ذخیره‌شده روی دستگاه.
+- بسته‌های آمادهٔ دوستانه، سفر و خانواده؛ امکان ساخت بستهٔ اختصاصی ۵ تا ۲۰ پرسشی و ذخیرهٔ محلی آن روی دستگاه میزبان. متن پرسش‌های بستهٔ اختصاصی هنگام ساخت اتاق در سرور ذخیره می‌شود تا همهٔ بازیکن‌ها همان مجموعه را دریافت کنند.
+- اتاق‌ها پس از ۲۴ ساعت منقضی می‌شوند.
 
-## وضعیت اتصال
-کد Native، وب مهمان، مدل داده، قوانین امنیتی و گردش‌کارهای ساخت/انتشار در مخزن هستند. پروژهٔ Firebase واقعی هنوز به مخزن متصل نشده است؛ بدون پیکربندی Firebase، APK فقط صفحهٔ راه‌اندازی را نمایش می‌دهد و بازی آنلاین فعال نمی‌شود.
+## معماری فعلی
+- **Android:** اپلیکیشن وب موبایل‌محور در پوستهٔ Capacitor 7؛ خروجی Android APK از GitHub Actions ساخته می‌شود.
+- **Frontend:** React 19، TanStack Start/Router، TypeScript و CSS واکنش‌گرا با پشتیبانی کامل RTL.
+- **Backend:** Cloudflare Worker به‌همراه Durable Objects برای هماهنگی اتاق‌ها.
+- **Database:** Cloudflare D1؛ اطلاعات اتاق، بازیکن، آواتار و رأی‌ها در جداول مجزا ذخیره می‌شوند.
+- **Guest web:** صفحهٔ سبک HTML/CSS/JavaScript که مستقیماً از Worker روی مسیر `/join/{code}` ارائه می‌شود.
+- **Security:** توکن تصادفی برای هر صندلی بازیکن و ذخیرهٔ SHA-256 آن در دیتابیس؛ رأی یکتا در هر مرحله، ممنوعیت رأی به خود و بررسی میزبان برای کنترل بازی.
 
-## راه‌اندازی Firebase
-1. یک Firebase project بساز و Authentication → Sign-in method → Anonymous را فعال کن.
-2. یک Realtime Database بساز و URL آن را یادداشت کن.
-3. یک Web App ثبت کن و مقادیر عمومی apiKey, appId, projectId, databaseURL, messagingSenderId را بردار.
-4. یک Android App با شناسهٔ `com.mehdi.bazidoostane` ثبت کن. پروژه با FirebaseOptions مقداردهی می‌شود؛ `google-services.json` لازم نیست.
-5. در GitHub → Settings → Secrets and variables → Actions این Repository Variables را اضافه کن: `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_DATABASE_URL`, `FIREBASE_SENDER_ID`. `GUEST_WEB_URL` اختیاری است.
-6. یک Service Account با دسترسی Firebase Admin/Realtime Database و Firebase Hosting بساز و JSON آن را فقط در Repository Secret با نام `FIREBASE_SERVICE_ACCOUNT` قرار بده. این کلید خصوصی را هرگز در سورس یا `firebase-config.js` نگذار.
-7. در Actions گردش‌کار **Deploy Guest Web and Firebase Rules** را اجرا کن. مهمان‌ها روی `https://PROJECT_ID.web.app/` میزبانی می‌شوند و قوانین دیتابیس اعمال می‌شود.
-8. پس از ثبت متغیرها، **Build Android APK** را اجرا کن. APK در Artifacts همان اجراست.
+## آدرس سرویس
+- API و صفحهٔ مهمان: [bazidoostane-api.bazidoostane.workers.dev](https://bazidoostane-api.bazidoostane.workers.dev)
+- بررسی سلامت: [health](https://bazidoostane-api.bazidoostane.workers.dev/health)
 
-## گردش‌کارها
-- **Build Android APK:** تست JVM و APK قابل نصب Debug.
-- **Deploy Guest Web and Firebase Rules:** انتشار وب مهمان و اعمال Security Rules؛ اجرای دستی و نیازمند Service Account.
-- **Clean Expired Game Rooms:** اجرای روزانه با Service Account.
-- **Publish Android Release:** با تگ `v*` اجرا می‌شود و APK Release را به GitHub Release پیوست می‌کند.
+## توسعه و ساخت
+```bash
+npm install
+npm run dev
+npm run typecheck
+npm test
+npm run build
+```
 
-**امضا:** فعلاً APK Release با کلید Debug امضا می‌شود و برای نصب مستقیم/آزمایش است. برای Google Play یا به‌روزرسانی پایدار نسخه‌های بعدی باید Upload Keystore خصوصی و رمزهایش به GitHub Secrets افزوده شود؛ فایل کلید نباید وارد مخزن شود.
+برای اجرای محلی، درخواست‌های بازی همچنان به API فعال Cloudflare متصل می‌شوند. برای تست کامل چنددستگاهی، دست‌کم سه مرورگر/دستگاه لازم است.
 
-## مسیرهای دیتابیس
-`rooms/{code}`, `players/{code}/{slot}`, `members/{code}/{uid}`, `votes/{code}/{roundKey}/{voterUid}`, `voteProgress/{code}/{roundKey}/{uid}`, `results/{code}`.
+## ساخت APK
+از GitHub Actions گردش‌کار **Build Android APK** برای APK تستی و **Publish Android Release** برای خروجی Release استفاده می‌شود. فایل APK در بخش Artifacts یا دارایی Release قرار می‌گیرد.
+
+**امضای نسخه:** خروجی فعلی Release با پیکربندی Debug امضا می‌شود و برای نصب مستقیم و آزمایش مناسب است؛ برای انتشار در Google Play یا به‌روزرسانی پایدار نسخه‌های بعدی باید یک Upload Keystore اختصاصی و امن در GitHub Secrets تنظیم شود. کلید خصوصی نباید در مخزن قرار بگیرد.
+
+## نسخهٔ پایه و توسعه
+نسخهٔ منتشرشدهٔ `v1.0.1` به‌عنوان نقطهٔ بازگشت نگه‌داری می‌شود. توسعهٔ نسخهٔ دوم روی شاخهٔ مستقل `v2-redesign` انجام می‌شود تا تغییرات پس از تست و بازبینی وارد شاخهٔ اصلی شوند.
