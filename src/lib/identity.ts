@@ -1,7 +1,32 @@
-import type { SavedTitle, Seat } from "@/lib/types";
+import type { CustomPack, PlayerProfile, SavedTitle, Seat } from "@/lib/types";
 
-const SEAT_KEY = "laqab-seat";
-const HISTORY_KEY = "laqab-history";
+const SEAT_KEY = "bazidoostane-seat-v2";
+const HISTORY_KEY = "bazidoostane-history-v2";
+const PROFILE_KEY = "bazidoostane-profile-v2";
+const PACKS_KEY = "bazidoostane-custom-packs-v2";
+
+export const AVATARS = ["✨", "🦊", "🐼", "🐸", "🦁", "🐙", "🐧", "🐱", "🐻", "🦄"] as const;
+
+export function loadProfile(): PlayerProfile {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return { nickname: "", avatar: "✨" };
+    const data = JSON.parse(raw) as Partial<PlayerProfile>;
+    return {
+      nickname: typeof data.nickname === "string" ? data.nickname.slice(0, 16) : "",
+      avatar: AVATARS.includes(data.avatar as (typeof AVATARS)[number]) ? data.avatar as string : "✨",
+    };
+  } catch {
+    return { nickname: "", avatar: "✨" };
+  }
+}
+
+export function saveProfile(profile: PlayerProfile): void {
+  localStorage.setItem(PROFILE_KEY, JSON.stringify({
+    nickname: profile.nickname.trim().slice(0, 16),
+    avatar: AVATARS.includes(profile.avatar as (typeof AVATARS)[number]) ? profile.avatar : "✨",
+  }));
+}
 
 export function loadSeat(): Seat | null {
   try {
@@ -37,6 +62,28 @@ export function loadHistory(): SavedTitle[] {
 export function pushHistory(item: SavedTitle): void {
   const next = [item, ...loadHistory().filter((row) => row.roomCode !== item.roomCode)].slice(0, 12);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+}
+
+export function loadCustomPacks(): CustomPack[] {
+  try {
+    const raw = localStorage.getItem(PACKS_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw) as CustomPack[];
+    return Array.isArray(data) ? data.filter((pack) =>
+      typeof pack.id === "string" &&
+      typeof pack.name === "string" &&
+      Array.isArray(pack.questions) &&
+      pack.questions.length >= 5 &&
+      pack.questions.length <= 20
+    ) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomPack(pack: CustomPack): void {
+  const next = [pack, ...loadCustomPacks().filter((item) => item.id !== pack.id)].slice(0, 8);
+  localStorage.setItem(PACKS_KEY, JSON.stringify(next));
 }
 
 export function joinUrl(code: string): string {
