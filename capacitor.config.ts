@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: ".vercel/output/static",
   android: {
     allowMixedContent: false,
-    backgroundColor: "#1c1410",
+    backgroundColor: "#111827",
   },
 };
 export default config;
