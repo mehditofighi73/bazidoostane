@@ -294,7 +294,7 @@ function HomePage() {
 
   function createCustomPack() {
     const name = customPackName.trim();
-    const questions = customPackLines.split(/\\r?\\n/).map((line, index) => {
+    const questions = customPackLines.split(/\r?\n/).map((line, index) => {
       const [rawTitle, ...rawPrompt] = line.split("|");
       return {
         id: `custom-${index + 1}`,
