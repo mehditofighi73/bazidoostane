@@ -563,7 +563,7 @@ function HomePage() {
                       aria-pressed={packId === pack.id}
                     >
                       <span className="pack-icon">
-                        {pack.id === "travel" ? "✦" : pack.id === "family" ? "⌂" : pack.id.startsWith("custom-") ? "✍️" : "☺"}
+                        {pack.id === "travel" ? "✦" : pack.id === "family" ? "⌂" : pack.id === "cinema" ? "🎬" : pack.id === "daily" ? "☀️" : pack.id.startsWith("custom-") ? "✍️" : "☺"}
                       </span>
                       <strong>{pack.name}</strong>
                       <small>{pack.blurb}</small>
