@@ -549,6 +549,7 @@ function HomePage() {
               )}
             </section>
           )}
+        </section>
       ) : (
         <>
           <section className="hero">
