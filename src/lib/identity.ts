@@ -1,4 +1,3 @@
-import { previewPathPrefix } from "@/lib/preview-path-prefix";
 import type { SavedTitle, Seat } from "@/lib/types";
 
 const SEAT_KEY = "laqab-seat";
@@ -41,6 +40,5 @@ export function pushHistory(item: SavedTitle): void {
 }
 
 export function joinUrl(code: string): string {
-  const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
-  return `${window.location.origin}${prefix}/join/${code}`;
+  return `https://bazidoostane.pages.dev/join/${code}`;
 }
