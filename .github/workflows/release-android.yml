@@ -3,7 +3,7 @@ on:
   push:
     tags: ['v*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -61,10 +61,10 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s, count = re.subn(r'versionCode\s+\d+', 'versionCode 4', s, count=1)
+          s, count = re.subn(r'versionCode\s+\d+', 'versionCode 5', s, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionCode")
-          s, count = re.subn(r'versionName\s+"[^"]+"', 'versionName "2.1.0"', s, count=1)
+          s, count = re.subn(r'versionName\s+"[^"]+"', 'versionName "2.2.0"', s, count=1)
           if count != 1:
               raise SystemExit("Could not set Android versionName")
           if "signingConfigs {" not in s:
@@ -99,8 +99,9 @@ jobs:
           APK="android/app/build/outputs/apk/release/app-release.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
           sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
+          cp "$APK" bazidoostane-2.2.0-release.apk
           {
-            echo "## Android 2.1.0 release"
+            echo "## Android 2.2.0 release"
             echo ""
             echo "`$(cat "$RUNNER_TEMP/apk-sha256.txt")`"
             echo ""
@@ -108,7 +109,25 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: bazidoostane-android-2.1.0-release
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: bazidoostane-android-2.2.0-release
+          path: bazidoostane-2.2.0-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish official GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: بازی دوستانه v2.2.0
+          files: bazidoostane-2.2.0-release.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+          body: |
+            ## بازی دوستانه ۲.۲.۰
+            - پروفایل بازیکن با سطح و امتیاز تجربه (XP)
+            - مأموریت‌های روزانه و هفتگی با پاداش سکه
+            - نشان‌ها و دستاوردهای قابل بازشدن
+            - فروشگاه محلی قاب پروفایل و تم‌های ظاهری
+            - ذخیرهٔ پیشرفت روی دستگاه، بدون نیاز به تغییر Worker یا دیتابیس
+            - حفظ سازگاری با API و اتاق‌های بازی فعلی
+
+            **توجه:** پیشرفت، XP و سکه‌ها محلی‌اند و بین دستگاه‌ها همگام‌سازی نمی‌شوند.
