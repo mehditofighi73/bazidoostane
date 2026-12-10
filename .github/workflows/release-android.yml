@@ -103,7 +103,7 @@ jobs:
           {
             echo "## Android 2.2.0 release"
             echo ""
-            echo "`$(cat "$RUNNER_TEMP/apk-sha256.txt")`"
+            echo "SHA-256: $(cut -d' ' -f1 "$RUNNER_TEMP/apk-sha256.txt")"
             echo ""
             cat "$RUNNER_TEMP/apk-signature.txt"
           } >> "$GITHUB_STEP_SUMMARY"
