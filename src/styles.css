@@ -1215,3 +1215,50 @@ body {
     height: 2.65rem;
   }
 }
+
+
+.progression-panel { display: grid; gap: 0.9rem; border-color: rgb(228 162 59 / 35%); background: radial-gradient(ellipse at 100% 0%, rgb(228 162 59 / 10%), transparent 48%), var(--color-surface); }
+.progression-top { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.progression-avatar { display: grid; width: 3.2rem; height: 3.2rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(228 162 59 / 55%); border-radius: 1.1rem; background: rgb(228 162 59 / 12%); font-size: 1.7rem; }
+.progression-identity { display: grid; flex: 1; min-width: 0; gap: 0.1rem; }
+.progression-identity strong { overflow: hidden; color: var(--color-fg); font-size: 1.05rem; text-overflow: ellipsis; }
+.progression-level { color: var(--color-muted); font-size: 0.78rem; }
+.progression-coins { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.7rem; border: 1px solid rgb(228 162 59 / 35%); border-radius: 999px; color: var(--color-saffron); font-weight: 800; font-variant-numeric: tabular-nums; }
+.progression-track { height: 0.55rem; overflow: hidden; border-radius: 999px; background: var(--color-bg); }
+.progression-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c4493a, var(--color-saffron)); transition: width 250ms ease; }
+.progression-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.55rem; color: var(--color-muted); font-size: 0.76rem; }
+.progression-stats span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.progression-stats svg { color: var(--color-saffron); }
+.progression-subhead { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-top: 0.25rem; }
+.progression-subhead strong { font-size: 0.92rem; }
+.progression-subhead small { color: var(--color-muted); font-size: 0.72rem; }
+.mission-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.mission-card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.15rem 0.45rem; min-width: 0; padding: 0.65rem; border: 1px solid var(--color-line); border-radius: 0.8rem; background: var(--color-bg); }
+.mission-card > strong, .mission-card > small, .mission-card > em { grid-column: 2; }
+.mission-card > strong { font-size: 0.78rem; }
+.mission-card > small { color: var(--color-muted); font-size: 0.68rem; line-height: 1.5; }
+.mission-card > em { color: var(--color-saffron); font-size: 0.66rem; font-style: normal; }
+.mission-check { grid-column: 1; grid-row: 1 / span 3; color: var(--color-muted); font-size: 1rem; }
+.mission-card.completed { border-color: rgb(91 175 121 / 45%); background: rgb(91 175 121 / 7%); }
+.mission-card.completed .mission-check { color: #a9e0b8; }
+.achievement-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem; }
+.achievement { display: grid; justify-items: center; gap: 0.25rem; min-width: 0; padding: 0.5rem 0.2rem; border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-bg); opacity: 0.55; text-align: center; }
+.achievement.unlocked { border-color: rgb(228 162 59 / 45%); opacity: 1; }
+.achievement > span { font-size: 1.2rem; }
+.achievement > small { color: var(--color-muted); font-size: 0.62rem; line-height: 1.4; }
+.progression-footnote { margin: 0; color: var(--color-muted); font-size: 0.68rem; line-height: 1.6; }
+@media (max-width: 380px) { .mission-grid { grid-template-columns: 1fr; } .progression-stats { justify-content: flex-start; } }
+.home-page.theme-turquoise { --color-saffron: #42d3c5; }
+.home-page.theme-rose { --color-saffron: #ff829b; }
+.home-page.theme-indigo { --color-saffron: #9c9bff; }
+.progression-avatar.frame-gold { outline: 2px solid #e4b94f; outline-offset: 3px; box-shadow: 0 0 0 5px rgb(228 185 79 / 12%); }
+.progression-avatar.frame-neon { outline: 2px solid #65e9ff; outline-offset: 3px; box-shadow: 0 0 16px rgb(101 233 255 / 35%); }
+.cosmetic-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+.cosmetic-card { display: grid; justify-items: center; gap: 0.2rem; min-width: 0; padding: 0.5rem 0.2rem; border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-bg); text-align: center; }
+.cosmetic-card.active { border-color: var(--color-saffron); background: color-mix(in srgb, var(--color-saffron) 9%, var(--color-bg)); }
+.cosmetic-card > span { font-size: 1.15rem; }
+.cosmetic-card > strong { font-size: 0.68rem; }
+.cosmetic-card > small { color: var(--color-muted); font-size: 0.6rem; }
+.cosmetic-action { width: 100%; min-height: 1.65rem; padding: 0.2rem; border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-surface-2); color: var(--color-fg); font-size: 0.62rem; }
+.cosmetic-action:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 420px) { .cosmetic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
