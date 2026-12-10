@@ -13,6 +13,9 @@ import {
   Share2,
   Sparkles,
   Users,
+  Trophy,
+  Coins,
+  Target,
 } from "lucide-react";
 import QRCode from "qrcode";
 import type { TitleResult } from "@/lib/titles";
@@ -33,6 +36,7 @@ import {
 } from "@/lib/identity";
 
 import { shareCard } from "@/lib/share-card";
+import { buyCosmetic, equipCosmetic, getProgressSummary, loadProgress, recordCompletedRoom, recordLocalActivity } from "@/lib/progression";
 import type { CustomPack, RoomView, SavedTitle, Seat } from "@/lib/types";
 
 const qrToCanvas = (QRCode as unknown as { toCanvas: (canvas: HTMLCanvasElement, value: string, options?: Record<string, unknown>) => Promise<HTMLCanvasElement> }).toCanvas;
@@ -86,6 +90,7 @@ function HomePage() {
   const [seat, setSeat] = useState<Seat | null>(null);
   const [view, setView] = useState<RoomView | null>(null);
   const [history, setHistory] = useState<SavedTitle[]>([]);
+  const [progress, setProgress] = useState(() => loadProgress());
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,6 +105,7 @@ function HomePage() {
     const profile = loadProfile();
     setSeat(storedSeat);
     setHistory(loadHistory());
+    setProgress(loadProgress());
     setCustomPacks(loadCustomPacks());
     setNickname(profile.nickname);
     setAvatar(profile.avatar);
@@ -160,6 +166,7 @@ function HomePage() {
     try {
       pushHistory(item);
       setHistory(loadHistory());
+      setProgress(recordCompletedRoom(view.code, item.at));
     } catch {
       setError("ذخیرهٔ نتیجه در مرورگر ممکن نشد.");
     }
@@ -293,6 +300,7 @@ function HomePage() {
       canvas.width = 1080;
       canvas.height = 1920;
       await shareCard(canvas, result);
+      setProgress(recordLocalActivity("share"));
     } catch {
       setError("ساختن کارت نتیجه ممکن نشد.");
     } finally {
@@ -330,6 +338,7 @@ function HomePage() {
     try {
       saveCustomPack(pack);
       setCustomPacks(loadCustomPacks());
+      setProgress(recordLocalActivity("pack"));
       setPackId(pack.id);
       setQuestionCount(questions.length >= 8 ? 8 : 5);
       setCustomPackName("");
@@ -343,15 +352,77 @@ function HomePage() {
   }
   const currentQuestion = view?.prompt;
   const alreadyVoted = Boolean(view?.yourTargetId);
+  const progressSummary = getProgressSummary(progress);
+  const themeClass = progressSummary.activeTheme === "classic" ? "" : progressSummary.activeTheme;
 
   return (
-    <main dir="rtl" className="home-page">
+    <main dir="rtl" className={`home-page ${themeClass}`}>
       <header className="brand">
         <div className="brand-mark" aria-hidden="true">
           <Sparkles size={22} />
         </div>
         <span>بازی دوستانه</span>
       </header>
+
+      <section className="panel progression-panel" aria-label="پروفایل و پیشرفت بازیکن">
+        <div className="progression-top">
+          <div className={`progression-avatar ${progressSummary.activeFrame}`}>{avatar || "✨"}</div>
+          <div className="progression-identity">
+            <span className="eyebrow">پروفایل بازیکن</span>
+            <strong>{nickname.trim() || "بازیکن تازه‌وارد"}</strong>
+            <span className="progression-level">سطح {faNum(progressSummary.level)} · {faNum(progressSummary.xp)} امتیاز تجربه</span>
+          </div>
+          <div className="progression-coins"><Coins size={17} /> {faNum(progressSummary.coins)}</div>
+        </div>
+        <div className="progression-track" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressSummary.levelProgress)}>
+          <span style={{ width: `${progressSummary.levelProgress}%` }} />
+        </div>
+        <div className="progression-stats">
+          <span><Trophy size={15} /> {faNum(progressSummary.matches)} اتاق کامل</span>
+          <span><Target size={15} /> {faNum(progressSummary.unlockedAchievements)} از {faNum(progressSummary.achievements.length)} نشان</span>
+          <span>{faNum(Math.max(0, progressSummary.nextLevel - progressSummary.xp))} XP تا سطح بعد</span>
+        </div>
+        <div className="progression-subhead"><strong>مأموریت‌ها</strong><small>پاداش با انجام خودکار ثبت می‌شود</small></div>
+        <div className="mission-grid">
+          {progressSummary.missions.map((mission) => (
+            <article className={`mission-card${mission.done ? " completed" : ""}`} key={mission.id}>
+              <span className="mission-check">{mission.done ? "✓" : "○"}</span>
+              <strong>{mission.title}</strong>
+              <small>{mission.detail}</small>
+              <em>{mission.reward}</em>
+            </article>
+          ))}
+        </div>
+        <div className="progression-subhead"><strong>فروشگاه ظاهری</strong><small>خرید با سکه‌های داخل بازی</small></div>
+        <div className="cosmetic-grid">
+          {progressSummary.cosmetics.map((item) => {
+            const owned = progressSummary.ownedCosmetics.includes(item.id);
+            const active = item.kind === "theme" ? progressSummary.activeTheme === item.id : progressSummary.activeFrame === item.id;
+            return (
+              <article className={`cosmetic-card${active ? " active" : ""}`} key={item.id}>
+                <span>{item.preview}</span>
+                <strong>{item.title}</strong>
+                <small>{faNum(item.price)} سکه</small>
+                <button className="cosmetic-action" type="button" disabled={active || (!owned && progressSummary.coins < item.price)} onClick={() => {
+                  const next = owned ? equipCosmetic(item.id) : buyCosmetic(item.id);
+                  setProgress(next);
+                  if (!owned && !next.ownedCosmetics.includes(item.id)) setNotice("سکهٔ کافی برای این آیتم نداری.");
+                  else setNotice(owned ? "ظاهر جدید فعال شد." : "آیتم خریداری و فعال شد.");
+                }}>{active ? "فعال" : owned ? "استفاده" : "خرید"}</button>
+              </article>
+            );
+          })}
+        </div>
+        <div className="progression-subhead"><strong>نشان‌ها</strong><small>با پیشرفت باز می‌شوند</small></div>
+        <div className="achievement-row">
+          {progressSummary.achievements.map((achievement) => (
+            <div className={`achievement${achievement.done ? " unlocked" : ""}`} key={achievement.title} title={achievement.title}>
+              <span>{achievement.done ? achievement.icon : "🔒"}</span><small>{achievement.title}</small>
+            </div>
+          ))}
+        </div>
+        <p className="progression-footnote">پیشرفت، XP و سکه‌ها فقط روی همین دستگاه ذخیره می‌شوند و رتبه‌بندی آنلاین نیستند.</p>
+      </section>
 
       {error && (
         <div className="error" role="alert">
