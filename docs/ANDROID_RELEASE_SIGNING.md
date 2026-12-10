@@ -1,7 +1,7 @@
 # Android release signing
 
 - Application ID: `com.mehdi.bazidoostane`
-- Release version: `2.1.0` (versionCode `4`)
+- Release version: `2.2.0` (versionCode `5`)
 - Keystore format: `PKCS12`
 - Alias: `bazidoostane-release`
 - Certificate SHA-256: `80:79:14:EE:7A:2F:A7:2E:23:CF:57:38:3D:F5:13:B9:FE:81:31:FC:9F:A9:5A:EB:56:E2:8F:B1:EB:14:52:6C`
